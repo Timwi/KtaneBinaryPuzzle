@@ -33,7 +33,7 @@ public class BinaryPuzzleModule : MonoBehaviour
     private bool _isSolved;
     private bool _resetGimmick;
 
-    void Start()
+    private void Start()
     {
         _moduleId = _moduleIdCounter++;
         _isSolved = false;
@@ -44,13 +44,13 @@ public class BinaryPuzzleModule : MonoBehaviour
 
         var puzzleIxs = Ut.ReduceRequiredSet(Enumerable.Range(0, _solution.Length).ToArray().Shuffle(), test =>
         {
-            for (int ix = 0; ix < _size * _size; ix++)
+            for (var ix = 0; ix < _size * _size; ix++)
                 _given[ix] = false;
             foreach (var ix in test.SetToTest)
                 _given[ix] = true;
             return generatePuzzle(_solution.ToArray(), _given, 0).Take(2).Count() == 1;
         });
-        for (int ix = 0; ix < _size * _size; ix++)
+        for (var ix = 0; ix < _size * _size; ix++)
             _given[ix] = false;
         foreach (var ix in puzzleIxs)
             _given[ix] = true;
@@ -59,7 +59,7 @@ public class BinaryPuzzleModule : MonoBehaviour
         Debug.LogFormat("[Binary Puzzle #{0}] Puzzle: {1}", _moduleId, _state.Select(b => b == null ? "?" : b.Value ? "1" : "0").JoinString());
         Debug.LogFormat("[Binary Puzzle #{0}] Solution: {1}", _moduleId, _solution.Select(b => b ? "1" : "0").JoinString());
 
-        for (int i = 0; i < _size * _size; i++)
+        for (var i = 0; i < _size * _size; i++)
             Selectables[i].OnInteract = pressed(i);
         Reset.OnInteract = delegate
         {
@@ -79,33 +79,30 @@ public class BinaryPuzzleModule : MonoBehaviour
         updateVisuals();
     }
 
-    private KMSelectable.OnInteractHandler pressed(int i)
+    private KMSelectable.OnInteractHandler pressed(int i) => delegate
     {
-        return delegate
-        {
-            Audio.PlayGameSoundAtTransform(KMSoundOverride.SoundEffect.ButtonPress, Selectables[i].transform);
-            Selectables[i].AddInteractionPunch(.1f);
-            if (_isSolved || _given[i])
-                return false;
-            _state[i] = _state[i] == null ? false : _state[i] == false ? true : (bool?) null;
-            updateVisuals();
-
-            if (Enumerable.Range(0, _size * _size).All(ix => _state[ix] == _solution[ix]))
-            {
-                Debug.LogFormat(@"[Binary Puzzle #{0}] Module solved.", _moduleId);
-                Module.HandlePass();
-                _isSolved = true;
-                ResetLabel.text = _resetGimmick ? "c o r r e c t" : "C O R R E C T";
-                Reset.GetComponent<MeshRenderer>().sharedMaterial = Green;
-            }
-
+        Audio.PlayGameSoundAtTransform(KMSoundOverride.SoundEffect.ButtonPress, Selectables[i].transform);
+        Selectables[i].AddInteractionPunch(.1f);
+        if (_isSolved || _given[i])
             return false;
-        };
-    }
+        _state[i] = _state[i] == null ? false : _state[i] == false ? true : (bool?) null;
+        updateVisuals();
+
+        if (Enumerable.Range(0, _size * _size).All(ix => _state[ix] == _solution[ix]))
+        {
+            Debug.LogFormat(@"[Binary Puzzle #{0}] Module solved.", _moduleId);
+            Module.HandlePass();
+            _isSolved = true;
+            ResetLabel.text = _resetGimmick ? "c o r r e c t" : "C O R R E C T";
+            Reset.GetComponent<MeshRenderer>().sharedMaterial = Green;
+        }
+
+        return false;
+    };
 
     private void updateVisuals()
     {
-        for (int i = 0; i < _size * _size; i++)
+        for (var i = 0; i < _size * _size; i++)
         {
             TextMeshes[i].gameObject.SetActive(_state[i].HasValue);
             if (_state[i].HasValue)
@@ -148,21 +145,21 @@ public class BinaryPuzzleModule : MonoBehaviour
 
         // Make sure that the row we just filled isn’t identical to an earlier row. We can check this one column early because the last digit is determined by the rest
         if (x == _size - 2)
-            for (int r = 0; r < y; r++)
+            for (var r = 0; r < y; r++)
                 if (Enumerable.Range(0, _size - 2).All(c => current[c + _size * r] == current[c + _size * y]))
                     valid.Remove(current[_size - 2 + _size * r]);
 
         // Make sure that the column we just filled isn’t identical to an earlier column. We can check this one row early because the last digit is determined by the rest
         if (y == _size - 2)
-            for (int c = 0; c < x; c++)
+            for (var c = 0; c < x; c++)
                 if (Enumerable.Range(0, _size - 2).All(r => current[c + _size * r] == current[x + _size * r]))
                     valid.Remove(current[c + _size * (_size - 2)]);
 
         if (valid.Count > 1 && Rnd.Range(0, 2) == 0)
-            for (int i = 0; i < valid.Count; i++)
+            for (var i = 0; i < valid.Count; i++)
                 valid[i] = !valid[i];
 
-        for (int i = 0; i < valid.Count; i++)
+        for (var i = 0; i < valid.Count; i++)
             if (!given[ix] || valid[i] == current[ix])
             {
                 current[ix] = valid[i];
@@ -186,7 +183,7 @@ public class BinaryPuzzleModule : MonoBehaviour
         {
             var arr = m.Groups[1].Value.Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
             var list = new List<KMSelectable>();
-            for (int i = 0; i < arr.Length; i++)
+            for (var i = 0; i < arr.Length; i++)
             {
                 if (!(m = Regex.Match(arr[i], @"^([A-F])([1-6])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).Success)
                     return null;
@@ -216,7 +213,7 @@ public class BinaryPuzzleModule : MonoBehaviour
             : null;
     }
 
-    IEnumerator TwitchHandleForcedSolve()
+    private IEnumerator TwitchHandleForcedSolve()
     {
         for (var i = 0; i < _solution.Length; i++)
         {
