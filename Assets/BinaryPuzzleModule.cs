@@ -172,7 +172,15 @@ public class BinaryPuzzleModule : MonoBehaviour
     private readonly string TwitchHelpMessage = "!{0} A1 [toggle a square] | !{0} row 4 011001 [change an entire row] | !{0} col C 101001 [change an entire column] | !{0} solve 100101001011010110110100101001011010 [give a full solution] | !{0} reset";
 #pragma warning restore 414
 
-    private static readonly bool?[] _btnArr = new bool?[] { null, false, true };
+    private IEnumerable<KMSelectable> tpButtonPresses(int col, int row, bool desiredState)
+    {
+        var cell = col + _size * row;
+        var currentState = _state[cell];
+        return Enumerable.Repeat(Selectables[cell],
+            currentState == true ? (desiredState ? 0 : 2) :
+            currentState == false ? (desiredState ? 1 : 0) : (desiredState ? 2 : 1));
+    }
+
     private KMSelectable[] ProcessTwitchCommand(string command)
     {
         if (Regex.IsMatch(command, @"^\s*reset\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
@@ -197,7 +205,9 @@ public class BinaryPuzzleModule : MonoBehaviour
             var row = int.Parse(m.Groups[1].Value) - 1;
             return row < 0 || row > 5
                 ? null
-                : Enumerable.Range(0, 6).SelectMany(col => Enumerable.Repeat(Selectables[col + _size * row], (Array.IndexOf(_btnArr, m.Groups[2].Value[col] == '1') + 3 - Array.IndexOf(_btnArr, _state[col + _size * row])) % 3)).ToArray();
+                : Enumerable.Range(0, 6)
+                    .SelectMany(col => tpButtonPresses(col, row, m.Groups[2].Value[col] == '1'))
+                    .ToArray();
         }
 
         if ((m = Regex.Match(command, @"^\s*col(?:umn)?\s+([A-F]+)\s+([01]{6})\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).Success)
@@ -205,11 +215,16 @@ public class BinaryPuzzleModule : MonoBehaviour
             var col = char.ToUpperInvariant(m.Groups[1].Value[0]) - 'A';
             return col < 0 || col > 5
                 ? null
-                : Enumerable.Range(0, 6).SelectMany(row => Enumerable.Repeat(Selectables[col + _size * row], (Array.IndexOf(_btnArr, m.Groups[2].Value[row] == '1') + 3 - Array.IndexOf(_btnArr, _state[col + _size * row])) % 3)).ToArray();
+                : Enumerable.Range(0, 6)
+                    .SelectMany(row => tpButtonPresses(col, row, m.Groups[2].Value[row] == '1'))
+                    .ToArray();
         }
 
         return (m = Regex.Match(command, @"^\s*sol(?:ution|ve)?\s+([01]{36})\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).Success
-            ? Enumerable.Range(0, 6).SelectMany(row => Enumerable.Range(0, 6).SelectMany(col => Enumerable.Repeat(Selectables[col + _size * row], (Array.IndexOf(_btnArr, m.Groups[1].Value[col + _size * row] == '1') + 3 - Array.IndexOf(_btnArr, _state[col + _size * row])) % 3))).ToArray()
+            ? Enumerable.Range(0, 6)
+                .SelectMany(row => Enumerable.Range(0, 6)
+                    .SelectMany(col => tpButtonPresses(col, row, m.Groups[1].Value[col + _size * row] == '1')))
+                .ToArray()
             : null;
     }
 
